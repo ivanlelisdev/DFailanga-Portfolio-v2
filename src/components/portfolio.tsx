@@ -1,8 +1,9 @@
 ﻿import Image from "next/image";
 
-import { identities, images, videos, work, type Work } from "@/data/portfolio";
+import { identities, images, professionalHighlights, videos, work, type Work } from "@/data/portfolio";
 import { Gallery } from "./gallery";
-import { MotionControl } from "./portfolio-motion";
+import { ProfessionalGrid } from "./professional-grid";
+import { CustomCursor, MotionControl } from "./portfolio-motion";
 
 function Mark({ className = "" }: { className?: string }) {
   return (
@@ -150,6 +151,7 @@ export function Portfolio() {
   ].map((name) => work(`Print Materials/${name}`));
   return (
     <div id="portfolio">
+      <CustomCursor />
       <a className="skip-link" href="#about">
         Skip to content
       </a>
@@ -159,6 +161,7 @@ export function Portfolio() {
           <a href="#selected-work">
             Work <span>↗</span>
           </a>
+          <a href="#professional-work">Professional</a>
           <a href="#about">About</a>
           <a href="#contact">
             Let’s talk <span>↗</span>
@@ -635,6 +638,17 @@ export function Portfolio() {
               </figure>
             ))}
           </div>
+        </section>
+        <Marquee>Design at work</Marquee>
+        <section className="professional-spread dark-grid" id="professional-work" aria-labelledby="professional-title">
+          <div className="spread-top"><span className="eyebrow">SELECTED PROFESSIONAL WORK / DARIEL FAILANGA</span><Mark /></div>
+          <div className="professional-intro" data-reveal>
+            <div><p className="eyebrow">CREATIVE WORK / EVERYDAY IMPACT</p><h2 id="professional-title">Made for<br /><em>the real world.</em></h2></div>
+            <p>A selection of brochure and social media designs created in my current role.</p>
+            <span className="professional-spark" aria-hidden="true">✳</span>
+          </div>
+          <div className="professional-section-label"><span>01 / PRINT & PUBLICATION</span><span>FOUR PAGES / ONE STORY ↘</span></div>
+          <ProfessionalGrid images={professionalHighlights} />
         </section>
         <Gallery images={images} />
       </main>

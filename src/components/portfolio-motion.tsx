@@ -1,11 +1,63 @@
 ﻿"use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
+
+export function CustomCursor() {
+  const cursor = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = document.querySelector<HTMLElement>("#portfolio");
+    const dot = cursor.current;
+    if (!root || !dot) return;
+    const media = window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+    let frame = 0;
+    let x = -100, y = -100, renderedX = -100, renderedY = -100;
+    const move = (event: PointerEvent) => {
+      x = event.clientX;
+      y = event.clientY;
+      const target = event.target instanceof Element ? event.target : null;
+      root.classList.add("cursor-on");
+      root.classList.toggle("cursor-open", !!target?.closest(".work-button, .professional-card button, .professional-brochure button"));
+      root.classList.toggle("cursor-big", !!target?.closest("a, button, summary"));
+      root.classList.toggle("cursor-view", !!target?.closest(".art, video"));
+    };
+    const leave = () => root.classList.remove("cursor-on");
+    const animate = () => {
+      renderedX += (x - renderedX) * 0.2;
+      renderedY += (y - renderedY) * 0.2;
+      dot.style.transform = `translate3d(${renderedX}px, ${renderedY}px, 0)`;
+      frame = requestAnimationFrame(animate);
+    };
+    const update = () => {
+      cancelAnimationFrame(frame);
+      root.removeEventListener("pointermove", move);
+      root.removeEventListener("pointerleave", leave);
+      root.classList.remove("cursor-enabled", "cursor-on", "cursor-open", "cursor-big", "cursor-view");
+      if (media.matches) {
+        root.classList.add("cursor-enabled");
+        root.addEventListener("pointermove", move, { passive: true });
+        root.addEventListener("pointerleave", leave);
+        frame = requestAnimationFrame(animate);
+      }
+    };
+    media.addEventListener("change", update);
+    update();
+    return () => {
+      media.removeEventListener("change", update);
+      cancelAnimationFrame(frame);
+      root.removeEventListener("pointermove", move);
+      root.removeEventListener("pointerleave", leave);
+      root.classList.remove("cursor-enabled", "cursor-on", "cursor-open", "cursor-big", "cursor-view");
+    };
+  }, []);
+
+  return <div className="custom-cursor" ref={cursor} aria-hidden="true"><span>OPEN</span></div>;
+}
 
 export function MotionControl() {
   const [paused, setPaused] = useState(false);
@@ -37,6 +89,7 @@ export function MotionControl() {
           gsap.from(el, {
             y: 28,
             opacity: 0,
+            filter: "blur(8px)",
             duration: 0.85,
             ease: "power2.out",
             scrollTrigger: {
@@ -54,6 +107,7 @@ export function MotionControl() {
             gsap.from(el, {
               y: 45,
               opacity: 0,
+              filter: "blur(8px)",
               duration: 1.05,
               ease: "power3.out",
               scrollTrigger: {
@@ -76,7 +130,30 @@ export function MotionControl() {
               delay: 1.5,
             }),
           );
+        const portrait = root.querySelector<HTMLElement>(".portrait-wrap");
+        const photo = portrait?.querySelector<HTMLElement>(".portrait");
+        const movePortrait = (event: PointerEvent) => {
+          if (!portrait || !photo || pausePreference.current) return;
+          const rect = portrait.getBoundingClientRect();
+          gsap.to(photo, {
+            x: ((event.clientX - rect.left) / rect.width - 0.5) * 16,
+            y: ((event.clientY - rect.top) / rect.height - 0.5) * 12,
+            rotation: ((event.clientX - rect.left) / rect.width - 0.5) * 3,
+            duration: 0.45,
+            overwrite: true,
+          });
+        };
+        const resetPortrait = () => {
+          if (photo) gsap.to(photo, { x: 0, y: 0, rotation: 0, duration: 0.45, overwrite: true });
+        };
+        if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+          portrait?.addEventListener("pointermove", movePortrait);
+          portrait?.addEventListener("pointerleave", resetPortrait);
+        }
         return () => {
+          portrait?.removeEventListener("pointermove", movePortrait);
+          portrait?.removeEventListener("pointerleave", resetPortrait);
+          if (photo) gsap.set(photo, { clearProps: "transform" });
           loops.current = [];
         };
       },
@@ -98,6 +175,7 @@ export function MotionControl() {
         const next = !paused;
         setPaused(next);
         pausePreference.current = next;
+        if (next) gsap.to(".portrait", { x: 0, y: 0, rotation: 0, duration: 0.2, overwrite: true });
         document
           .querySelector("#portfolio")
           ?.setAttribute("data-motion", next ? "paused" : "playing");

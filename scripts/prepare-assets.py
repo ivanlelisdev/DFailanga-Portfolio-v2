@@ -5,22 +5,26 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / '.tools'))
-Image.MAX_IMAGE_PIXELS = 300_000_000
+Image.MAX_IMAGE_PIXELS = 1_000_000_000
 OUTPUT = ROOT / 'public/optimized/works'
 OUTPUT.mkdir(parents=True, exist_ok=True)
 assets = []
-for path in sorted((ROOT / 'public/works').rglob('*')):
+for path in sorted(p for folder in ['works', 'WORK DESIGNS/HIGHLIGHT'] for p in (ROOT / 'public' / folder).rglob('*')):
     if path.suffix.lower() not in {'.png', '.jpg', '.jpeg', '.webp', '.mp4'}:
         continue
+    with path.open('rb') as source:
+        if not any(source.read(16)):
+            print(f'Skipping unreadable file: {path}')
+            continue
     relative = path.relative_to(ROOT / 'public').as_posix()
-    parts = path.relative_to(ROOT / 'public/works').parts
+    parts = path.relative_to(ROOT / 'public' / relative.split('/')[0]).parts
     key = hashlib.sha1(relative.encode()).hexdigest()[:12]
     title = path.stem.replace('_', ' ')
     if title.isdigit():
         title = f'{parts[0]} / Design {int(title):02}'
     if title.startswith('ChatGPT Image') or re.fullmatch(r'[0-9a-f-]{32,}', title):
         title = f'{parts[0]} / Mockup'
-    item = dict(id=key, original=relative, category=parts[0], subcategory=parts[1] if len(parts)>2 else '', title=title)
+    item = dict(id=key, original=relative, category=parts[0], subcategory=' / '.join(parts[1:-1]), title=title)
     if path.suffix.lower() == '.mp4':
         import imageio_ffmpeg
         poster = OUTPUT / f'{key}-poster.webp'

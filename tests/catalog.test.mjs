@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
@@ -12,8 +12,8 @@ test("catalog accounts for every original artwork with usable local display asse
       const p = join(dir, name);
       return statSync(p).isDirectory() ? walk(p) : [p];
     });
-  const originals = walk(join(root, "public/works")).filter((p) =>
-    /\.(png|jpe?g|webp|mp4)$/i.test(p),
+  const originals = ["works", "WORK DESIGNS/HIGHLIGHT"].flatMap((folder) => walk(join(root, "public", folder))).filter((p) =>
+    /\.(png|jpe?g|webp|mp4)$/i.test(p) && readFileSync(p).subarray(0, 16).some(Boolean),
   );
   assert.equal(assets.length, originals.length);
   assert.equal(new Set(assets.map((a) => a.original)).size, assets.length);
@@ -30,5 +30,15 @@ test("catalog accounts for every original artwork with usable local display asse
     } else {
       assert.ok(a.poster && existsSync(join(root, "public", a.poster)));
     }
+  }
+});
+
+test("professional designs retain their folder groups", () => {
+  const assets = JSON.parse(readFileSync(catalogPath, "utf8")).filter((a) => a.original.startsWith("WORK DESIGNS/"));
+  assert.ok(assets.length > 0);
+  for (const asset of assets) {
+    const parts = asset.original.split("/");
+    assert.equal(asset.category, parts[1]);
+    assert.equal(asset.subcategory, parts.slice(2, -1).join(" / "));
   }
 });

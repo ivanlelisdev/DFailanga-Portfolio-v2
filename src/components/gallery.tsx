@@ -1,15 +1,16 @@
 ﻿"use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import { categories, type Work } from "@/data/portfolio";
+import { ImageViewer } from "./image-viewer";
 
-export function Gallery({ images }: { images: Work[] }) {
+export function Gallery({ images, professional = false }: { images: Work[]; professional?: boolean }) {
+  const filters = professional ? [...new Set(images.map((item) => item.category))] : categories;
   const [category, setCategory] = useState("All work");
   const [subcategory, setSubcategory] = useState("All");
   const [expanded, setExpanded] = useState(false);
   const [selected, setSelected] = useState<Work | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const filtered = images.filter(
     (item) =>
@@ -25,51 +26,25 @@ export function Gallery({ images }: { images: Work[] }) {
     ),
   ];
 
-  useEffect(() => {
-    if (!selected) return;
-    const modal = dialog.current;
-    modal?.showModal();
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = overflow;
-    };
-  }, [selected]);
-
-  function close() {
-    dialog.current?.close();
-    setSelected(null);
-    opener.current?.focus({ preventScroll: true });
-  }
-  function step(direction: number) {
-    if (!selected) return;
-    const index = filtered.findIndex((item) => item.id === selected.id);
-    setSelected(
-      filtered[(index + direction + filtered.length) % filtered.length],
-    );
-  }
-
   return (
     <section
       className="archive paper-grid"
-      id="archive"
-      aria-labelledby="archive-title"
+      id={professional ? "professional-archive" : "archive"}
+      aria-labelledby={professional ? "professional-archive-title" : "archive-title"}
     >
       <div className="archive-heading">
         <div>
-          <span className="eyebrow">THE REST OF THE STORY</span>
-          <h2 id="archive-title">
-            The work <em>archive.</em>
+          <span className="eyebrow">{professional ? "DESIGNED AT WORK" : "THE REST OF THE STORY"}</span>
+          <h2 id={professional ? "professional-archive-title" : "archive-title"}>
+            {professional ? <>Professional <em>work.</em></> : <>The work <em>archive.</em></>}
           </h2>
         </div>
         <p>
-          Different formats.
-          <br />
-          The same love for design.
+          {professional ? <>Design and photography<br />created in my current role.</> : <>Different formats.<br />The same love for design.</>}
         </p>
       </div>
       <div className="category-filters" aria-label="Work categories">
-        {["All work", ...categories].map((name) => (
+        {["All work", ...filters].map((name) => (
           <button
             key={name}
             type="button"
@@ -158,82 +133,7 @@ export function Gallery({ images }: { images: Work[] }) {
             : `Show all ${filtered.length} pieces ↓`}
         </button>
       )}
-      <dialog
-        ref={dialog}
-        className="image-dialog"
-        aria-label="Artwork viewer"
-        onCancel={(event) => {
-          event.preventDefault();
-          close();
-        }}
-        onClose={() => {
-          setSelected(null);
-          opener.current?.focus({ preventScroll: true });
-        }}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) close();
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "ArrowRight") {
-            event.preventDefault();
-            step(1);
-          }
-          if (event.key === "ArrowLeft") {
-            event.preventDefault();
-            step(-1);
-          }
-        }}
-      >
-        <div className="viewer-bar">
-          <span>
-            {selected?.category} / {selected?.subcategory || "Selected work"}
-          </span>
-          <button
-            type="button"
-            onClick={close}
-            aria-label="Close artwork viewer"
-            autoFocus
-          >
-            Close ✕
-          </button>
-        </div>
-        {selected && (
-          <>
-            <div className="viewer-image">
-              <Image
-                src={selected.src}
-                alt={selected.title}
-                width={selected.width}
-                height={selected.height}
-                unoptimized
-              />
-            </div>
-            <div className="viewer-bottom">
-              <button
-                type="button"
-                onClick={() => step(-1)}
-                aria-label="Previous artwork"
-              >
-                ←
-              </button>
-              <p>
-                {selected.title}
-                <span>
-                  {filtered.findIndex((item) => item.id === selected.id) + 1} /{" "}
-                  {filtered.length}
-                </span>
-              </p>
-              <button
-                type="button"
-                onClick={() => step(1)}
-                aria-label="Next artwork"
-              >
-                →
-              </button>
-            </div>
-          </>
-        )}
-      </dialog>
+      <ImageViewer images={filtered} selected={selected} onSelect={setSelected} onClose={() => { setSelected(null); opener.current?.focus({ preventScroll: true }); }} />
     </section>
   );
 }

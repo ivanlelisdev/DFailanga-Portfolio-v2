@@ -15,7 +15,10 @@ export type Work = {
 };
 
 export const works = catalog as Work[];
-export const images = works.filter((work) => work.kind === "image");
+export const images = works.filter((work) => work.kind === "image" && work.original.startsWith("works/"));
+export const professionalHighlights = works
+  .filter((work) => work.original.startsWith("WORK DESIGNS/HIGHLIGHT/"))
+  .sort((a, b) => a.original.localeCompare(b.original, undefined, { numeric: true }));
 export const videos = works.filter((work) => work.kind === "video");
 export const categories = [
   "Brand Identity",

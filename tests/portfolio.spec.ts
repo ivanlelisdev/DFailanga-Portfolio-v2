@@ -1,5 +1,39 @@
 import { test, expect } from "@playwright/test";
 
+test("professional brochure pages appear together without captions", async ({ page }) => {
+  await page.goto("/");
+  const section = page.locator("#professional-work");
+  await expect(section.locator(".professional-brochure button")).toHaveCount(4);
+  await expect(section.locator(".professional-caption")).toHaveCount(0);
+  await expect(section.locator(".professional-card")).toHaveCount(6);
+  await expect(section.locator("details")).toHaveCount(0);
+});
+
+test("professional section label stays inside its section", async ({ page }) => {
+  await page.goto("/");
+  const section = page.locator("#professional-work");
+  const sectionBox = await section.boundingBox();
+  const labelBox = await section.locator(".spread-top").boundingBox();
+  expect(sectionBox).not.toBeNull();
+  expect(labelBox).not.toBeNull();
+  expect(labelBox!.y).toBeGreaterThanOrEqual(sectionBox!.y);
+  expect(labelBox!.y).toBeLessThan(sectionBox!.y + sectionBox!.height);
+});
+
+test("professional highlights use the artwork viewer", async ({ page }) => {
+  await page.goto("/");
+  const button = page.locator(".professional-brochure button").first();
+  await button.click();
+  const viewer = page.getByRole("dialog", { name: "Artwork viewer" });
+  await expect(viewer).toBeVisible();
+  const image = await viewer.locator("img").getAttribute("src");
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer.locator("img")).not.toHaveAttribute("src", image!);
+  await page.keyboard.press("Escape");
+  await expect(viewer).not.toBeVisible();
+  await expect(button).toBeFocused();
+});
+
 test("portfolio presents approved content, complete work categories, and controlled videos", async ({
   page,
 }) => {
@@ -136,6 +170,30 @@ test("explicit pause survives changes to the system motion preference", async ({
   await expect(
     page.getByRole("button", { name: "Resume motion", exact: true }),
   ).toBeVisible();
+});
+
+test("portrait follows the pointer and respects reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const portrait = page.locator(".portrait");
+  await portrait.scrollIntoViewIfNeeded();
+  const box = await portrait.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move(box!.x + box!.width * 0.8, box!.y + box!.height * 0.5);
+  await expect.poll(() => portrait.evaluate((el) => getComputedStyle(el).transform)).not.toBe("none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(portrait).toHaveCSS("transform", "none");
+});
+
+test("custom cursor responds to artwork and falls back for reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const root = page.locator("#portfolio");
+  await page.locator("#archive .work-button").first().hover();
+  await expect(root).toHaveClass(/cursor-open/);
+  await expect(page.locator(".custom-cursor span")).toHaveCSS("opacity", "1");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(root).not.toHaveClass(/cursor-enabled/);
 });
 
 test("all supplied videos have browser-playable metadata", async ({ page }) => {
