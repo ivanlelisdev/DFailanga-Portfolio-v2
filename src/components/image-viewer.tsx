@@ -24,6 +24,7 @@ export function ImageViewer({ images, selected, onSelect, onClose }: { images: W
       <dialog
         ref={dialog}
         className="image-dialog"
+        data-lenis-prevent
         aria-label="Artwork viewer"
         onCancel={(event) => {
           event.preventDefault();

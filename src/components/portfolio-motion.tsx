@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -63,6 +64,28 @@ export function MotionControl() {
   const [paused, setPaused] = useState(false);
   const loops = useRef<gsap.core.Tween[]>([]);
   const pausePreference = useRef(false);
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: no-preference)");
+    let cleanup = () => {};
+    const update = () => {
+      cleanup();
+      if (!media.matches) return;
+      const lenis = new Lenis({ anchors: { offset: -28 } });
+      const tick = (time: number) => lenis.raf(time * 1000);
+      lenis.on("scroll", ScrollTrigger.update);
+      gsap.ticker.add(tick);
+      cleanup = () => {
+        gsap.ticker.remove(tick);
+        lenis.destroy();
+      };
+    };
+    media.addEventListener("change", update);
+    update();
+    return () => {
+      media.removeEventListener("change", update);
+      cleanup();
+    };
+  }, []);
   useGSAP(() => {
     const root = document.querySelector<HTMLElement>("#portfolio");
     if (!root) return;

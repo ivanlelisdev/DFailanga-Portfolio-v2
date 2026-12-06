@@ -1,5 +1,16 @@
 import { test, expect } from "@playwright/test";
 
+test("smooth scrolling follows the reduced motion preference", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/lenis/);
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator("html")).not.toHaveClass(/lenis/);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(page.locator("html")).toHaveClass(/lenis/);
+});
+
 test("professional brochure pages appear together without captions", async ({ page }) => {
   await page.goto("/");
   const section = page.locator("#professional-work");
